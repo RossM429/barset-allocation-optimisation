@@ -29,47 +29,15 @@ def pipeline_days(params: Params, dates: pd.DatetimeIndex) -> np.ndarray:
 
 
 # ------------------------------------------------------------- disruptions
-def sample_holidays(params: Params, n_days: int, rng: np.random.Generator) -> np.ndarray:
-    """Packers on holiday each day. Each packer takes `holiday_days_per_year` in
-    blocks of `holiday_block_days`; a block that would put more than
-    `max_on_holiday` packers off at once is pushed back to the first day it fits."""
-    n, block = params.n_packers, params.holiday_block_days
-    if params.holiday_days_per_year <= 0 or block <= 0:
-        return np.zeros(n_days, dtype=int)
-    # chance an available packer starts a block today: the average gap between
-    # blocks is (365 - holiday days) / blocks per year, so the yearly total is right
-    blocks_per_year = params.holiday_days_per_year / block
-    gap = (365 - params.holiday_days_per_year) / blocks_per_year
-    p_start = 1 / (gap + 1)
-    # warm-up so day 0 already has holidays in progress
-    warm = 3 * block
-    total = n_days + warm + block
-    off = np.zeros(total, dtype=int)
-    back_on = np.zeros(n, dtype=int)          # day each packer is next available
-    waiting = []                               # packers whose block has been pushed back
-    for t in range(total - block):
-        starters = waiting + [k for k in range(n)
-                              if back_on[k] <= t and k not in waiting
-                              and rng.random() < p_start]
-        waiting = []
-        for k in starters:
-            if off[t] < params.max_on_holiday:
-                off[t:t + block] += 1
-                back_on[k] = t + block
-            else:
-                waiting.append(k)
-    return np.minimum(off[warm:warm + n_days], n)
-
-
 def sample_disruptions(params: Params, start: str, n_days: int,
                        rng: np.random.Generator) -> pd.DataFrame:
     """One row per day of everything that can go wrong. All counts are whole numbers."""
     dates = pd.date_range(start, periods=n_days, freq="D")
     n, f = params.n_packers, params.flights_per_day
 
-    # Booked holidays first (known in advance), then sickness among the rest
-    holiday = sample_holidays(params, n_days, rng)
-    sick = rng.binomial(n - holiday, params.absence_prob)
+    # Holidays are planned into the rota (see rota.py), so all n packers are
+    # rostered every day and only sickness takes them away
+    sick = rng.binomial(n, params.absence_prob, n_days)
 
     productivity = np.clip(rng.normal(1.0, params.productivity_sd, n_days), 0.85, 1.10)
 
@@ -91,8 +59,6 @@ def sample_disruptions(params: Params, start: str, n_days: int,
     df = pd.DataFrame({
         "date": dates,
         "pipeline_days": pipeline_days(params, dates),
-        "holiday_packers": holiday,
-        "holiday_booked_on": dates - pd.Timedelta(days=params.holiday_notice_days),
         "sick_packers": sick,
         "productivity": productivity.round(3),
         "flights_moved_out": moved_out,
@@ -101,7 +67,7 @@ def sample_disruptions(params: Params, start: str, n_days: int,
         "cancelled_flights": cancelled,
         "late_returns": late_returns,
     })
-    df["packers_present"] = n - df["holiday_packers"] - df["sick_packers"]
+    df["packers_present"] = n - df["sick_packers"]
     df["flights_actual"] = (f - df["flights_moved_out"] - df["cancelled_flights"]
                             + df["flights_moved_in"] + df["adhoc_flights"])
     df["capacity_bars"] = (df["packers_present"] * params.bars_per_shift * df["productivity"]).round(2)

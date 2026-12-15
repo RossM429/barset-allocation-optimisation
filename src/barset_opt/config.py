@@ -5,7 +5,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Params:
     # Confirmed operating facts
-    n_packers: int = 8
+    n_packers: int = 8               # packers rostered each day (holidays planned around this)
     bars_per_shift: float = 3.5      # packer KPI per 10-hour shift
     shift_hours: float = 10.0        # 06:00 to 16:00, everyone together
     flights_per_day: int = 28        # one barset per flight
@@ -23,11 +23,12 @@ class Params:
     pipeline_days_peak: int = 3
     pipeline_days_offpeak: int = 4
 
+    # Rota: holidays are planned into the rota, so they cost headcount, not daily packers
+    shifts_per_week: int = 4             # each packer works 4 days in 7
+    holiday_days_per_year: float = 28.0  # per packer, about 1 every 2 weeks
+    headcount_employed: int = 17         # packers on the books (assumption)
+
     # Disruption rates (assumptions)
-    holiday_days_per_year: float = 28.0  # per packer
-    holiday_block_days: int = 7          # taken in week-long blocks
-    max_on_holiday: int = 2              # most packers off on holiday at once
-    holiday_notice_days: int = 14
     productivity_sd: float = 0.05
     move_prob: float = 0.02              # flight moved to the day before or after
     adhoc_per_day: float = 1 / 14        # extra flights
