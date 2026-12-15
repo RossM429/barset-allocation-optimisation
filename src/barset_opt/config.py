@@ -12,8 +12,9 @@ class Params:
     buffer_target: int = 4           # spare ready bars, covers one absence
 
     # Assumptions (state these in the README)
-    absence_prob: float = 0.04       # chance a packer is absent on a given day
-    overtime_max_hours: float = 2.0  # per packer per day
+    absence_prob: float = 0.02       # chance a packer is off sick on a given day
+    overtime_max_hours: float = 2.0  # extra hours per packer already on shift
+    callin_max_hours: float = 15.0   # a packer called in on a day off for an extra shift
     horizon_days: int = 14           # rolling MILP horizon
     seed: int = 42
 
@@ -23,7 +24,9 @@ class Params:
     pipeline_days_offpeak: int = 4
 
     # Disruption rates (assumptions)
-    holiday_days_per_week: float = 1.0   # packer-days of booked holiday
+    holiday_days_per_year: float = 28.0  # per packer
+    holiday_block_days: int = 7          # taken in week-long blocks
+    max_on_holiday: int = 2              # most packers off on holiday at once
     holiday_notice_days: int = 14
     productivity_sd: float = 0.05
     move_prob: float = 0.02              # flight moved to the day before or after

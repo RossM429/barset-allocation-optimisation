@@ -21,7 +21,7 @@ def test_zero_slack_buffer_drains_on_average():
 
 
 def test_expected_loss_matches_back_of_envelope():
-    assert np.isclose(expected_daily_loss(Params()), 8 * 0.04 * 3.5)
+    assert np.isclose(expected_daily_loss(Params()), 8 * Params().absence_prob * 3.5)
 
 
 def test_first_day_below_zero_handles_paths_that_never_drop():
