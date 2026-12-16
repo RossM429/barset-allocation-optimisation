@@ -26,6 +26,10 @@ The goal is to compare ways of running the unit on the same simulated days:
 
 ![Baseline: reactive vs no overtime](figures/03_baseline.png)
 
+**5. The buffer rule buys resilience, not punctuality.** Topping spares back up to 4 with overtime every day cuts days ending with no spares from 45% to 2%, and call-ins by three quarters. On-time is unchanged at 99.98%, because the few late flights come from late carts. The cost is twice the overtime, 22 hours a week instead of 11. Most of the extra is wasted: with spares already full, good days have nowhere to bank their spare capacity, so overtime does work that normal hours would have done for free a day later.
+
+![Three policies on the same days](figures/04_buffer_rule.png)
+
 ## How the model works
 
 - **Pipeline:** a cart returns on day 1, is packed, and flies 3 days later in peak months (June to September) or 4 days later otherwise.
@@ -45,7 +49,7 @@ Every number lives in `src/barset_opt/config.py`. These are assumptions, not mea
 | Holidays | 28 days per packer per year |
 | Shifts | 4 days in 7 per packer |
 | Overtime | up to 2 hours per packer on shift |
-| Call-in | one extra shift, at most 2 packers a day |
+| Call-in | one 10-hour shift, at most 2 packers a day |
 | Peak months | June to September |
 | Productivity | ±5% day to day |
 | Moved, cancelled, ad-hoc flights | 2% moved, 1% cancelled, 1 ad-hoc flight every 2 weeks |
@@ -78,6 +82,7 @@ pytest -q
 python notebooks/plot_random_walk.py
 python notebooks/plot_daily_balance.py
 python notebooks/plot_baseline.py
+python notebooks/plot_buffer_rule.py
 cd src && python -m barset_opt.rota
 ```
 
@@ -86,6 +91,7 @@ cd src && python -m barset_opt.rota
 - [x] Session 1: random walk and spec rules
 - [x] Session 2: synthetic data and rota sizing
 - [x] Session 3: daily loop with the reactive policy
-- [ ] Week 2: the 14-day MILP and the buffer rule
+- [x] Week 2: the buffer rule
+- [ ] Week 2: the 14-day MILP
 - [ ] Week 3: policy comparison across 100 runs, and parameter sweeps
 - [ ] Week 4: write-up and final figures

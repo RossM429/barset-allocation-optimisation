@@ -70,3 +70,43 @@ def test_reactive_beats_no_overtime_on_the_same_days():
     react = summarise(run_many(P, reps, "reactive"))
     assert react["on_time_pct"] > none["on_time_pct"]
     assert react["overtime_hours_per_week"] > 0 == none["overtime_hours_per_week"]
+
+
+# ------------------------------------------------------------- buffer rule
+from barset_opt.policies import buffer_rule  # noqa: E402
+
+
+def test_buffer_rule_rebuilds_spares_the_day_after_a_bad_day():
+    days = calm_days(packers_present=(2, 6))
+    r = run(CALM, days, "buffer_rule")
+    assert r["late_flights"].sum() == 0
+    # day 2 uses the full 12 h of overtime and still dips; day 3 tops spares back to 4
+    assert r.loc[2, "overtime_hours"] == CALM.overtime_max_hours * 6
+    assert r.loc[3:, "spares_end"].eq(4).all()
+
+
+def test_buffer_rule_does_nothing_when_spares_are_full():
+    s = DayState(spares=4, flights=28, normal_bars=28, packers_present=8,
+                 productivity=1.0, carts=32)
+    assert buffer_rule(P, s).overtime_hours == 0
+
+
+def test_buffer_rule_rebuilds_with_overtime_not_call_ins():
+    s = DayState(spares=0, flights=28, normal_bars=28, packers_present=8,
+                 productivity=1.0, carts=32)
+    d = buffer_rule(P, s)
+    assert d.callins == 0 and 0 < d.overtime_hours <= P.overtime_max_hours * 8
+
+
+def test_buffer_rule_respects_the_overtime_cap():
+    s = DayState(spares=0, flights=28, normal_bars=20, packers_present=6,
+                 productivity=1.0, carts=32)
+    assert buffer_rule(P, s).overtime_hours <= P.overtime_max_hours * 6
+
+
+def test_buffer_rule_keeps_far_more_days_with_spares_than_reactive():
+    reps = make_replications(P, START, 84, 20)
+    react = summarise(run_many(P, reps, "reactive"))
+    buff = summarise(run_many(P, reps, "buffer_rule"))
+    assert buff["days_with_no_spares_pct"] < react["days_with_no_spares_pct"] / 5
+    assert buff["on_time_pct"] >= react["on_time_pct"] - 0.01

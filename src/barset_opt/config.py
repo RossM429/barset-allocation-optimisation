@@ -14,7 +14,7 @@ class Params:
     # Assumptions (state these in the README)
     absence_prob: float = 0.02       # chance a packer is off sick on a given day
     overtime_max_hours: float = 2.0  # extra hours per packer already on shift
-    callin_max_hours: float = 15.0   # a packer called in on a day off for an extra shift
+    callin_max_hours: float = 10.0   # a packer called in on a day off works one shift
     max_callins_per_day: int = 2     # packers who can be called in on their day off (assumption)
     horizon_days: int = 14           # rolling MILP horizon
     seed: int = 42

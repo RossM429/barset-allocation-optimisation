@@ -50,4 +50,21 @@ def reactive(params: Params, s: DayState) -> Decision:
     return Decision(overtime_hours=ot_hours, callins=callins)
 
 
-POLICIES = {"no_overtime": no_overtime, "reactive": reactive}
+
+def buffer_rule(params: Params, s: DayState) -> Decision:
+    """Reactive, plus: whenever spares would end the day below the target, use the
+    rest of the overtime allowance to pack them back up. Call-ins are only for
+    flights at risk; the buffer is rebuilt with overtime alone."""
+    today = reactive(params, s)
+    bars_per_hour = s.productivity / params.hours_per_bar
+    callin_bars = today.callins * min(params.shift_hours, params.callin_max_hours) * bars_per_hour
+    packable = min(s.flights + params.buffer_target - s.spares, s.carts)   # target, if carts allow
+    short = packable - s.normal_bars - today.overtime_hours * bars_per_hour - callin_bars
+    if short <= 1e-9:
+        return today
+    extra = math.ceil(short / bars_per_hour * 100) / 100
+    ot = min(today.overtime_hours + extra, params.overtime_max_hours * s.packers_present)
+    return Decision(overtime_hours=ot, callins=today.callins)
+
+
+POLICIES = {"no_overtime": no_overtime, "reactive": reactive, "buffer_rule": buffer_rule}
