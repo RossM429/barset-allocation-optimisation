@@ -1,0 +1,53 @@
+"""Policies decide each day how much overtime to use and whom to call in.
+
+A policy is a function (params, state) -> Decision. `state` is what the
+supervisor knows that morning: spares on hand, flights due, what the people
+on shift can pack, and how many carts there are to pack.
+"""
+import math
+from dataclasses import dataclass
+
+from .config import Params
+
+
+@dataclass(frozen=True)
+class DayState:
+    spares: int                # ready bars on hand this morning
+    flights: int               # bars needed today
+    normal_bars: float         # what today's shift can pack in normal hours
+    packers_present: int
+    productivity: float
+    carts: int                 # carts that can be packed today
+
+
+@dataclass(frozen=True)
+class Decision:
+    overtime_hours: float = 0.0
+    callins: int = 0
+
+
+def no_overtime(params: Params, s: DayState) -> Decision:
+    """Lower bound: never pay for extra hours."""
+    return Decision()
+
+
+def reactive(params: Params, s: DayState) -> Decision:
+    """Today's way: only act when a flight is about to go without a bar.
+    Cover the gap with overtime first, then call people in. Never rebuild spares."""
+    gap = s.flights - s.spares - s.normal_bars       # whole bars still to pack
+    gap = min(gap, s.carts - s.normal_bars)          # no point paying to pack without carts
+    if gap <= 1e-9:
+        return Decision()
+    bars_per_hour = s.productivity / params.hours_per_bar
+    ot_hours = min(math.ceil(gap / bars_per_hour * 100) / 100,   # round up to 0.01 h
+                   params.overtime_max_hours * s.packers_present)
+    gap -= ot_hours * bars_per_hour
+    callins = 0
+    callin_bars = min(params.shift_hours, params.callin_max_hours) * bars_per_hour
+    while gap > 1e-9 and callins < params.max_callins_per_day:
+        callins += 1
+        gap -= callin_bars
+    return Decision(overtime_hours=ot_hours, callins=callins)
+
+
+POLICIES = {"no_overtime": no_overtime, "reactive": reactive}

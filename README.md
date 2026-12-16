@@ -22,6 +22,10 @@ The goal is to compare ways of running the unit on the same simulated days:
 
 **3. 8 packers a day means 17 on the books.** Each packer works 4 days in 7 and takes 28 days of holiday a year, so 56 shifts a week need 17 people. `rota.py` recalculates this whenever flights, the KPI or holidays change.
 
+**4. Today's reactive way keeps flights on time by living on the edge.** Over 100 runs of 12 weeks, reactive overtime gets 99.98% of flights out on time for about 11 hours of overtime a week. With no overtime, 4.3 flights a week go late. Either way the unit ends almost half its days with no spare bars, so one bad morning is all it takes.
+
+![Baseline: reactive vs no overtime](figures/03_baseline.png)
+
 ## How the model works
 
 - **Pipeline:** a cart returns on day 1, is packed, and flies 3 days later in peak months (June to September) or 4 days later otherwise.
@@ -41,7 +45,7 @@ Every number lives in `src/barset_opt/config.py`. These are assumptions, not mea
 | Holidays | 28 days per packer per year |
 | Shifts | 4 days in 7 per packer |
 | Overtime | up to 2 hours per packer on shift |
-| Call-in | up to 15 hours (an extra shift) |
+| Call-in | one extra shift, at most 2 packers a day |
 | Peak months | June to September |
 | Productivity | ±5% day to day |
 | Moved, cancelled, ad-hoc flights | 2% moved, 1% cancelled, 1 ad-hoc flight every 2 weeks |
@@ -56,6 +60,8 @@ src/barset_opt/
   random_walk.py   buffer random walk (finding 1)
   data_gen.py      flight schedule and daily disruptions
   rota.py          packers per day and headcount
+  policies.py      daily overtime and call-in decisions
+  simulate.py      the daily loop that carries spares day to day
 notebooks/         scripts that draw the figures
 tests/             pytest suite
 figures/           saved charts
@@ -71,6 +77,7 @@ pip install -r requirements.txt
 pytest -q
 python notebooks/plot_random_walk.py
 python notebooks/plot_daily_balance.py
+python notebooks/plot_baseline.py
 cd src && python -m barset_opt.rota
 ```
 
@@ -78,7 +85,7 @@ cd src && python -m barset_opt.rota
 
 - [x] Session 1: random walk and spec rules
 - [x] Session 2: synthetic data and rota sizing
-- [ ] Session 3: daily loop with the reactive policy
+- [x] Session 3: daily loop with the reactive policy
 - [ ] Week 2: the 14-day MILP and the buffer rule
 - [ ] Week 3: policy comparison across 100 runs, and parameter sweeps
 - [ ] Week 4: write-up and final figures
