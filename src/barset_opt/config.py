@@ -9,7 +9,9 @@ class Params:
     bars_per_shift: float = 3.5      # packer KPI per 10-hour shift
     shift_hours: float = 10.0        # 06:00 to 16:00, everyone together
     flights_per_day: int = 28        # one barset per flight
-    buffer_target: int = 4           # spare ready bars, covers one absence
+    buffer_target: int = 4           # overtime keeps at least this many spares (buffer rule)
+    holding_capacity: int = 40       # ready bars the holding area can store
+    spillover_capacity: int = 10     # extra space if needed (not used by default)
 
     # Assumptions (state these in the README)
     absence_prob: float = 0.02       # chance a packer is off sick on a given day
@@ -35,6 +37,11 @@ class Params:
     adhoc_per_day: float = 1 / 14        # extra flights
     cancel_prob: float = 0.01
     late_return_prob: float = 0.05       # cart packable a day later than planned
+
+    @property
+    def max_spares(self) -> int:
+        """Ready bars that fit beyond a normal day's flights."""
+        return self.holding_capacity - self.flights_per_day
 
     @property
     def hours_per_bar(self) -> float:

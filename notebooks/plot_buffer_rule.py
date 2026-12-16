@@ -36,7 +36,7 @@ for ax, (col, title, fmt) in zip(axes, panels):
     ax.set_ylim(0, vals.max() * 1.2 or 1)
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.set_yticks([])
-fig.suptitle("The buffer rule keeps spares on hand and cuts call-ins by three quarters, for twice the overtime",
+fig.suptitle("Rebuilding spares cuts late flights from 1.6 to 0.04 a week, for 8 more hours of overtime",
              x=0.01, ha="left")
 fig.tight_layout()
 out = ROOT / "figures" / "04_buffer_rule.png"

@@ -29,9 +29,10 @@ for name, r in results.items():
 a.axhline(p.buffer_target, color="grey", linestyle=":", linewidth=1)
 a.set_xlabel("Day")
 a.set_ylabel("Average spare bars at end of day")
-a.set_ylim(0, p.buffer_target + 0.3)
+a.set_ylim(min(0, a.get_ylim()[0]), a.get_ylim()[1])
 a.legend(frameon=False)
-a.set_title("Both lose the 4-bar buffer within days", loc="left")
+a.axhline(0, color="black", linewidth=0.8)
+a.set_title("Spares sit well below the 4-bar target either way", loc="left")
 
 x = range(len(table))
 b.bar(x, table["late_flights_per_week"], color=[colours[k] for k in results])

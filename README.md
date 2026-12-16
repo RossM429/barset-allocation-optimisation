@@ -22,17 +22,19 @@ The goal is to compare ways of running the unit on the same simulated days:
 
 **3. 8 packers a day means 17 on the books.** Each packer works 4 days in 7 and takes 28 days of holiday a year, so 56 shifts a week need 17 people. `rota.py` recalculates this whenever flights, the KPI or holidays change.
 
-**4. Today's reactive way keeps flights on time by living on the edge.** Over 100 runs of 12 weeks, reactive overtime gets 99.98% of flights out on time for about 11 hours of overtime a week. With no overtime, 4.3 flights a week go late. Either way the unit ends almost half its days with no spare bars, so one bad morning is all it takes.
+**4. Today's reactive way is caught out by slow shifts.** Bars are packed the day before they fly, and overtime is booked at the start of the shift, before anyone knows how fast it will go. Over 100 runs of 12 weeks, reactive gets 99.33% of flights out on time (1.3 late a week) for 4 hours of overtime a week. With no overtime, 2.8 flights a week go late. With perfectly predictable shifts, reactive would have no late flights at all, so every late flight comes from planning on average speed with no spares behind it.
 
 ![Baseline: reactive vs no overtime](figures/03_baseline.png)
 
-**5. The buffer rule buys resilience, not punctuality.** Topping spares back up to 4 with overtime every day cuts days ending with no spares from 45% to 2%, and call-ins by three quarters. On-time is unchanged at 99.98%, because the few late flights come from late carts. The cost is twice the overtime, 22 hours a week instead of 11. Most of the extra is wasted: with spares already full, good days have nowhere to bank their spare capacity, so overtime does work that normal hours would have done for free a day later.
+**5. Keeping 4 spares almost removes late flights.** Overtime that tops spares back up to 4 cuts late flights from 1.3 a week to 0.02 (99.99% on time) and days ending with no spares from 23% to 1%, for 9.5 hours of overtime a week instead of 4. Normal hours keep packing until the 40-bar holding area is full, so good days bank spares for free and overtime only fills the gap.
 
 ![Three policies on the same days](figures/04_buffer_rule.png)
 
 ## How the model works
 
-- **Pipeline:** a cart returns on day 1, is packed, and flies 3 days later in peak months (June to September) or 4 days later otherwise.
+- **Pipeline:** a cart returns on day 1, is packed, and flies 3 days later in peak months (June to September) or 4 days later otherwise. In the daily loop, bars packed today fly tomorrow at the earliest.
+- **Timing:** tomorrow's flights are known when today's packing is planned (ad-hoc flights are booked well ahead and schedule changes come at least a day before). Overtime and call-ins are booked at the start of the shift, knowing who turned up but not how productive the shift will be.
+- **Storage:** the holding area takes 40 ready bars (with about 10 more in a spillover area, not used by default). Normal hours keep packing until it's full; the 4-spare target only decides when to use overtime.
 - **Holidays** are planned into the rota, so 8 packers are rostered every day. Only sickness takes packers off on the day.
 - **Daily disruptions:** sickness, packer productivity, flights moved to the day before or after, ad-hoc and cancelled flights, and carts returned late.
 - **Recovery levers:** up to 2 hours of overtime per packer on shift, or calling a packer in on a day off for an extra shift.
@@ -54,6 +56,7 @@ Every number lives in `src/barset_opt/config.py`. These are assumptions, not mea
 | Productivity | ±5% day to day |
 | Moved, cancelled, ad-hoc flights | 2% moved, 1% cancelled, 1 ad-hoc flight every 2 weeks |
 | Late returns | 5% of carts arrive a day late |
+| Holding area | 40 ready bars, plus about 10 spillover |
 
 ## Project layout
 

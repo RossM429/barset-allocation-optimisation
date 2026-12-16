@@ -1,8 +1,9 @@
 """Policies decide each day how much overtime to use and whom to call in.
 
-A policy is a function (params, state) -> Decision. `state` is what the
-supervisor knows that morning: spares on hand, flights due, what the people
-on shift can pack, and how many carts there are to pack.
+A policy is a function (params, state) -> Decision, made at the start of the
+shift. Today's packing is for tomorrow. The supervisor knows the bars left after
+today's flights, tomorrow's scheduled flights, who turned up and the carts, but
+not how productive the shift will be, so `normal_bars` assumes average speed.
 """
 import math
 from dataclasses import dataclass
@@ -12,9 +13,9 @@ from .config import Params
 
 @dataclass(frozen=True)
 class DayState:
-    spares: int                # ready bars on hand this morning
-    flights: int               # bars needed today
-    normal_bars: float         # what today's shift can pack in normal hours
+    spares: int                # ready bars left after today's flights
+    flights: int               # tomorrow's scheduled flights
+    normal_bars: float         # what today's shift should pack in normal hours
     packers_present: int
     productivity: float
     carts: int                 # carts that can be packed today
@@ -32,7 +33,7 @@ def no_overtime(params: Params, s: DayState) -> Decision:
 
 
 def reactive(params: Params, s: DayState) -> Decision:
-    """Today's way: only act when a flight is about to go without a bar.
+    """Today's way: only act when tomorrow's flights would go without a bar.
     Cover the gap with overtime first, then call people in. Never rebuild spares."""
     gap = s.flights - s.spares - s.normal_bars       # whole bars still to pack
     gap = min(gap, s.carts - s.normal_bars)          # no point paying to pack without carts
@@ -52,7 +53,7 @@ def reactive(params: Params, s: DayState) -> Decision:
 
 
 def buffer_rule(params: Params, s: DayState) -> Decision:
-    """Reactive, plus: whenever spares would end the day below the target, use the
+    """Reactive, plus: whenever spares for tomorrow would be below the target, use the
     rest of the overtime allowance to pack them back up. Call-ins are only for
     flights at risk; the buffer is rebuilt with overtime alone."""
     today = reactive(params, s)
